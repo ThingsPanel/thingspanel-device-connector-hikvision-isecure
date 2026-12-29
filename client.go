@@ -232,5 +232,30 @@ func (c *serviceClient) preview(ctx context.Context, id, protocol string, stream
 	return data.URL, nil
 }
 func (c *serviceClient) subscribe(ctx context.Context, types []int, dest string) error {
-	return c.post(ctx, subscribePath, map[string]any{"eventTypes": types, "eventDest": dest, "subType": 0}, nil)
+	if err := c.post(ctx, subscribePath, map[string]any{"eventTypes": types, "eventDest": dest, "subType": 0}, nil); err != nil {
+		return err
+	}
+	var view struct {
+		Detail []struct {
+			Types []int  `json:"eventTypes"`
+			Dest  string `json:"eventDest"`
+		} `json:"detail"`
+	}
+	if err := c.post(ctx, subscriptionViewPath, map[string]any{}, &view); err != nil {
+		return err
+	}
+	confirmed := map[int]bool{}
+	for _, d := range view.Detail {
+		if strings.TrimSpace(d.Dest) == dest {
+			for _, typ := range d.Types {
+				confirmed[typ] = true
+			}
+		}
+	}
+	for _, typ := range types {
+		if !confirmed[typ] {
+			return errors.New("iSecure subscription readback did not confirm destination and all requested event types")
+		}
+	}
+	return nil
 }

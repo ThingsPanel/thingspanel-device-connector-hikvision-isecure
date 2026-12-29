@@ -171,6 +171,10 @@ func TestSubscriptionIsExplicitRetriesAndDoesNotGloballyUnsubscribe(t *testing.T
 	calls := 0
 	fail := true
 	_, cfg := upstream(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == subscriptionViewPath {
+			envelope(w, map[string]any{"detail": []any{map[string]any{"eventTypes": []int{131329}, "eventDest": "https://callback.example.invalid/isecure/events/0123456789abcdef0123456789abcdef"}}})
+			return
+		}
 		if r.URL.Path != subscribePath {
 			t.Fatalf("unexpected mutation %s", r.URL.Path)
 		}

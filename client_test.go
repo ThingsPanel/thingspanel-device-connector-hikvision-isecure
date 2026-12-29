@@ -190,3 +190,17 @@ func TestOrganizationRequestPreservesHierarchy(t *testing.T) {
 		t.Fatalf("org hierarchy failed %#v %v", o, err)
 	}
 }
+
+func TestSubscriptionReadbackMustConfirmExactDestinationAndEventTypes(t *testing.T) {
+	_, cfg := upstream(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == subscribePath {
+			envelope(w, nil)
+			return
+		}
+		envelope(w, map[string]any{"detail": []any{map[string]any{"eventTypes": []int{131329}, "eventDest": "https://wrong.example.invalid/events"}}})
+	})
+	c, _ := newServiceClient(cfg)
+	if err := c.subscribe(context.Background(), []int{131329}, "https://callback.example.invalid/events"); err == nil {
+		t.Fatal("wrong callback readback accepted")
+	}
+}

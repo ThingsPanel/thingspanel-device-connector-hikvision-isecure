@@ -13,6 +13,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -23,6 +24,8 @@ func env(k, d string) string {
 	return d
 }
 func main() {
+	var subscriptionMu sync.Mutex
+	subscription := map[string]any{}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
@@ -64,9 +67,14 @@ func main() {
 			}
 			data = map[string]any{"url": "rtsp://stream.example.invalid/fixture?ticket=offline-only"}
 		case "/artemis/api/eventService/v1/eventSubscriptionByEventTypes":
+			subscriptionMu.Lock()
+			subscription = map[string]any{"eventTypes": params["eventTypes"], "eventDest": params["eventDest"]}
+			subscriptionMu.Unlock()
 			data = nil
 		case "/artemis/api/eventService/v1/eventSubscriptionView":
-			data = map[string]any{"detail": []any{}}
+			subscriptionMu.Lock()
+			data = map[string]any{"detail": []any{subscription}}
+			subscriptionMu.Unlock()
 		default:
 			http.NotFound(w, r)
 			return
