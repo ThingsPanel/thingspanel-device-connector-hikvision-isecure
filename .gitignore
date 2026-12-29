@@ -1,0 +1,9 @@
+.private/
+.evidence/
+/data/
+*.test
+/connector
+/coverage.out
+.DS_Store
+__pycache__/
+*.pyc

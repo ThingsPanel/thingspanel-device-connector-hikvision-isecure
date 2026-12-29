@@ -1,0 +1,10 @@
+{
+  "unit_race": true,
+  "native_e2e": true,
+  "container": false,
+  "platform_install": false,
+  "platform_readback": false,
+  "real_upstream": false,
+  "online_api_official": false,
+  "licenses": true
+}

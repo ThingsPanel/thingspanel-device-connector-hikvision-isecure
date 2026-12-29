@@ -1,0 +1,26 @@
+# Development candidate. This is not an Agent-signed installable release.
+apiVersion: device-connector/v1alpha1
+kind: DeviceConnectorManifest
+metadata:
+  name: hikvision-isecure
+  displayName: "海康 iSecure Center"
+  connectorKey: hikvision-isecure
+  version: "0.1.0-dev"
+spec:
+  image: thingspanel-hikvision-isecure:candidate
+  httpPort: 9001
+  healthCheckPath: /health
+  mqttTopicPrefix: "plugin/hikvision-isecure/"
+  deviceTypeSupport: direct
+  httpCallbacksEnabled: true
+  additionalInfo:
+    integration_kind: service_access
+    release_stage: candidate
+  envVars:
+    ISCE_STATE_DIR: "/data"
+    SERVICE_SYNC_INTERVAL: "60s"
+  resources:
+    cpuRequest: "100m"
+    memoryRequest: "64Mi"
+    cpuLimit: "500m"
+    memoryLimit: "256Mi"

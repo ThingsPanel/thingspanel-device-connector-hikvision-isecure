@@ -1,0 +1,39 @@
+{
+  "id": "hikvision-isecure",
+  "version": "0.1.0-dev",
+  "kind": "service",
+  "description": "iSecure Center candidate; not a signed release",
+  "image_id": null,
+  "image_platform": "linux/arm64",
+  "entrypoint": "/app",
+  "args": [],
+  "env": [
+    "CONNECTOR_SERVICE_IDENTIFIER=hikvision-isecure",
+    "CONNECTOR_INSTANCE_ID=hikvision-isecure-instance",
+    "THINGSPANEL_BACKEND_URL=http://backend:9999",
+    "TP_MQTT_BROKER=tcp://broker:1883",
+    "ISCE_STATE_DIR=/data",
+    "SERVICE_SYNC_INTERVAL=60s"
+  ],
+  "health": {
+    "port": 9001,
+    "path": "/health"
+  },
+  "platform": {
+    "binding": "none",
+    "service_identifier": "hikvision-isecure",
+    "http_port": 9001,
+    "service_plugin": {
+      "name": "海康 iSecure Center",
+      "service_type": 2,
+      "description": "iSecure Center OpenAPI 接入",
+      "config": {
+        "sub_topic_prefix": "plugin/hikvision-isecure/",
+        "http_address": "{alias}:{http_port}"
+      }
+    }
+  },
+  "identity": {
+    "token_env": "TP_PLUGIN_RUNTIME_TOKEN"
+  }
+}

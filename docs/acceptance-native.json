@@ -1,0 +1,22 @@
+{
+  "scope": "native fixture + SDK + local MQTT, no real ThingsPanel installation or Hikvision upstream",
+  "checks": [
+    "SDK process health and managed binding startup",
+    "tenant form contract",
+    "Artemis HTTPS authentication and camera discovery",
+    "organization hierarchy query",
+    "on-demand preview response without fetching media",
+    "real MQTT alarm delivery and duplicate/start-stop handling",
+    "real MQTT reachability telemetry stays distinct from camera online status",
+    "restart recovery and persisted duplicate suppression",
+    "notification-driven unbind and no stale MQTT alarm delivery"
+  ],
+  "passed": true,
+  "limitations": [
+    "Mock Artemis API, not vendor validation",
+    "Native executable, not container",
+    "Managed API fixture, not ThingsPanel installation",
+    "No authoritative camera online API evidence",
+    "No actual video playback"
+  ]
+}

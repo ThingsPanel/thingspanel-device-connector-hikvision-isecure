@@ -1,0 +1,11 @@
+.git
+.private
+.evidence
+*.tar
+*.tar.gz
+*.test
+connector
+coverage.out
+.DS_Store
+__pycache__
+*.pyc

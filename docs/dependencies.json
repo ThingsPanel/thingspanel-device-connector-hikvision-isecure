@@ -1,0 +1,48 @@
+[
+  {
+    "Path": "github.com/eclipse/paho.mqtt.golang",
+    "Version": "v1.5.0",
+    "Sum": "h1:EH+bUVJNgttidWFkLLVKaQPGmkTUfQQqjOsyvMGvD6o=",
+    "GoModSum": "h1:du/2qNQVqJf/Sqs4MEL77kR8QTqANF7XU7Fk0aOTAgk="
+  },
+  {
+    "Path": "github.com/gorilla/websocket",
+    "Version": "v1.5.3",
+    "Sum": "h1:saDtZ6Pbx/0u+bgYQ3q96pZgCzfhKXGPqt7kZ72aNNg=",
+    "GoModSum": "h1:YR8l580nyteQvAITg2hZ9XVh4b55+EU/adAjf1fMHhE="
+  },
+  {
+    "Path": "github.com/thingspanel/device-connector-sdk-go",
+    "Version": "v1.1.0",
+    "Sum": "h1:kD6ayox2ocGm7a/FW4LkwMJ5kN0dQqhQ2T4iMhX8G6g=",
+    "GoModSum": "h1:kBc7GVqleCzxYzD+/YnZOFVAf28ZqhZTAL72/mUilXA="
+  },
+  {
+    "Path": "golang.org/x/crypto",
+    "Version": "v0.25.0"
+  },
+  {
+    "Path": "golang.org/x/net",
+    "Version": "v0.27.0",
+    "Sum": "h1:5K3Njcw06/l2y9vpGCSdcxWOYHOUk3dVNGDXN+FvAys=",
+    "GoModSum": "h1:dDi0PyhWNoiUOrAS8uXv/vnScO4wnHQO4mj9fn/RytE="
+  },
+  {
+    "Path": "golang.org/x/sync",
+    "Version": "v0.7.0",
+    "Sum": "h1:YsImfSBoP9QPYL0xyKJPq0gcaJdG3rInoqxTWbfQu9M=",
+    "GoModSum": "h1:Czt+wKu1gCyEFDUtn0jG5QVvpJ6rzVqr5aXyt9drQfk="
+  },
+  {
+    "Path": "golang.org/x/sys",
+    "Version": "v0.22.0"
+  },
+  {
+    "Path": "golang.org/x/term",
+    "Version": "v0.22.0"
+  },
+  {
+    "Path": "golang.org/x/text",
+    "Version": "v0.16.0"
+  }
+]
