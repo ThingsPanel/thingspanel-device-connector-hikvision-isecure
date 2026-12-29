@@ -7,7 +7,7 @@ metadata:
   connectorKey: hikvision-isecure
   version: "0.1.0"
 spec:
-  image: ghcr.io/thingspanel/thingspanel-device-connector-hikvision-isecure:0.1.0
+  image: ghcr.io/thingspanel/thingspanel-device-connector-hikvision-isecure@sha256:7cf148dd96205687fa4248a611ee560f8ca192c34f0105de055b00ed9dadce53
   httpPort: 9001
   healthCheckPath: /health
   mqttTopicPrefix: "plugin/hikvision-isecure/"

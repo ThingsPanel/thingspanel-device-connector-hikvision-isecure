@@ -1,9 +1,9 @@
 {
   "passed": true,
   "scope": "isolated local container smoke; not ThingsPanel Agent installation",
-  "image_id": "sha256:d48010405c8eec8d2c5e35d4eedf9cd5e7e8c35f2046e4d2b1fc40b00fdabac6",
-  "local_image": "thingspanel-hikvision-isecure:sim-v0.1.0",
-  "architecture": "arm64",
+  "image_id": "sha256:7cf148dd96205687fa4248a611ee560f8ca192c34f0105de055b00ed9dadce53",
+  "local_image": "ghcr.io/thingspanel/thingspanel-device-connector-hikvision-isecure@sha256:7cf148dd96205687fa4248a611ee560f8ca192c34f0105de055b00ed9dadce53",
+  "architecture": "amd64",
   "checks": [
     "non-root 10001:10001",
     "read-only root",

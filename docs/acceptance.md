@@ -8,7 +8,7 @@
 | 本机独立链路 | 10 项通过 | acceptance-native.json；HTTPS Artemis fixture + SDK + 独立真实 MQTT，含设备范围命令回执、告警去重、重启、解绑 |
 | 真实本地 ThingsPanel | 15 项通过 | acceptance-platform.json；独立租户、正式运行身份、表单、发现、绑定读回、在线/离线/未知、遥测、告警、错误路径和解绑 |
 | 虚拟视频 | 真实解码通过 | 本地生成无声 H.264 HLS；通过实际插件 client 获取 URL 后 FFmpeg 解码；旧 URL 到期拒绝，新 URL 可重新播放 |
-| 容器 | 非 root/只读/删除 capabilities、健康、持久卷和重启保留通过 | acceptance-container.json；正式发布镜像还需按实际架构复验并记录摘要 |
+| 容器 | 非 root/只读/删除 capabilities、健康、持久卷和重启保留通过 | acceptance-container.json；正式发布双架构镜像由 CI 构建；其中 amd64 固定摘要容器复验通过，两架构清单均匿名可读，详情见 image-release.json 与 anonymous-image-pull.json |
 | 真实厂商上游 | 未验证 | 没有厂商账号、设备或授权，不宣称模拟版本就是实际兼容版本 |
 | 正式签名 Agent 安装 | 未验证 | 当前 Agent 禁止持久卷，需维护方增加受控持久化后纳入签名目录 |
 
@@ -17,3 +17,5 @@
 平台实测发现 native 平台会重新分配 svc 设备编号，插件已按绑定快照映射该编号并保留 camera_index_code 作为稳定上游标识；没有修改后端或现有租户数据来绕过。
 
 告警验证：四次回调（开始、重复开始、结束、重复结束）形成两条持久去重记录；平台读回结束状态。MQTT 确认和磁盘完成标记之间崩溃仍可能重复，保持至少一次语义。原生设备事件、事件历史、场景联动和真实视频质量未验收。
+
+正式资源中心投稿已完成，同 ID/version/镜像摘要/分类读回一致，状态 pending；回执编号 3398d8a7-236e-439a-a071-0506e8e91035。没有自行审批。

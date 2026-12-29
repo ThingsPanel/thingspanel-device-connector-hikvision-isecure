@@ -1,0 +1,12 @@
+{
+  "image": "ghcr.io/thingspanel/thingspanel-device-connector-hikvision-isecure@sha256:7cf148dd96205687fa4248a611ee560f8ca192c34f0105de055b00ed9dadce53",
+  "source_commit": "1ba973840379279747c3f5c542710d89d58b560e",
+  "run_id": "52419865697",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "simulation_only": true,
+  "agent_install": false,
+  "real_upstream": false
+}

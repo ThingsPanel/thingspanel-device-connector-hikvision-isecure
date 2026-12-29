@@ -1,0 +1,15 @@
+{
+  "id": "3398d8a7-236e-439a-a071-0506e8e91035",
+  "plugin_id": "hikvision-isecure",
+  "version": "0.1.0",
+  "category": "device",
+  "status": "pending",
+  "submitted_at": "2026-12-29T00:54:19.754491Z",
+  "image": "ghcr.io/thingspanel/thingspanel-device-connector-hikvision-isecure@sha256:7cf148dd96205687fa4248a611ee560f8ca192c34f0105de055b00ed9dadce53",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "license": "MIT",
+  "self_approved": false
+}

@@ -1,0 +1,49 @@
+{
+  "category": "device",
+  "plugin_id": "hikvision-isecure",
+  "version": "0.1.0",
+  "name": "海康 iSecure Center / Artemis",
+  "summary": "发现 iSecure Center 摄像头通道、按需获取预览地址并接收告警。首版完成独立模拟与本地 ThingsPanel 验证，真实厂商环境需现场确认。",
+  "repository_url": "https://github.com/ThingsPanel/thingspanel-device-connector-hikvision-isecure",
+  "documentation_url": "https://github.com/ThingsPanel/thingspanel-device-connector-hikvision-isecure/blob/main/README.md",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "license": "MIT",
+  "changelog": "首个模拟验证版本：摄像头发现与绑定对账、组织查询、按需预览、告警订阅/读回与去重、设备范围命令回执。community-nms-v1 在线查询为默认关闭的实验配置。",
+  "content": {
+    "use_cases": [
+      "安防消防场景中已有 iSecure Center 的摄像头通道接入",
+      "将摄像头状态和精简告警指标汇入 ThingsPanel"
+    ],
+    "prerequisites": [
+      "现场已部署 iSecure Center，启用 API 网关并取得所需 API 与资源权限；预览 v2 需要 V1.4+ 和 mgc 服务。",
+      "首版通过独立模拟服务、真实本地 ThingsPanel 读回和虚拟无声视频验证；未验证真实厂商设备。",
+      "当前需容器部署、/data 持久卷和平台服务登记；本次核对的 v1.4.10 签名安装链路尚不支持所需持久卷。",
+      "Artemis AppKey/AppSecret 和内部 CA 由租户及运维配置，不写入镜像。"
+    ],
+    "setup_steps": [
+      "以 UID/GID 10001 部署只读容器，挂载专属可写 /data 和需要的只读 CA，注入平台托管身份与 MQTT broker。",
+      "在平台登记 hikvision-isecure 服务及 HTTP 地址，创建租户接入点并填写版本、地址和独立合作方凭据。",
+      "发现并选择摄像头通道绑定，按需获取预览地址。过期后用新请求重新获取。",
+      "按现场官方事件表填写 event_types，配置独立随机回调路径、HTTPS 反向代理与来源白名单。",
+      "在线实验接口需显式选择 community-nms-v1，未知状态或请求失败维持 unknown。"
+    ],
+    "faq": [
+      {
+        "question": "连接器会保存视频或进行转流吗？",
+        "answer": "不会。插件只获取上游预览地址，视频由现有播放器与上游直接传输；持久卷仅保存精简告警元数据和待发记录。"
+      },
+      {
+        "question": "在线状态是否经过真实厂商验收？",
+        "answer": "尚未。默认关闭实验在线接口；community-nms-v1 依据公开资料交叉核对并完成模拟测试，现场仍需确认 NMS、巡检配置、权限和返回结构。"
+      },
+      {
+        "question": "能直接通过现有 Agent 一键安装吗？",
+        "answer": "本次核对的 v1.4.10 签名安装策略不允许插件所需持久卷，因此首版需按文档容器部署并登记服务；正式签名安装另行补验。"
+      }
+    ]
+  },
+  "image": "ghcr.io/thingspanel/thingspanel-device-connector-hikvision-isecure@sha256:7cf148dd96205687fa4248a611ee560f8ca192c34f0105de055b00ed9dadce53"
+}

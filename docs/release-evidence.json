@@ -11,5 +11,13 @@
   "online_api_official": false,
   "simulation_scope": "Independent synthetic Artemis + real local ThingsPanel + silent synthetic H264 HLS; no vendor hardware",
   "api_evidence": "docs/api-evidence.md and docs/community-evidence.md",
-  "platform_readback_receipt": "docs/acceptance-platform.json"
+  "platform_readback_receipt": "docs/acceptance-platform.json",
+  "source_commit": "1ba973840379279747c3f5c542710d89d58b560e",
+  "image": "ghcr.io/thingspanel/thingspanel-device-connector-hikvision-isecure@sha256:7cf148dd96205687fa4248a611ee560f8ca192c34f0105de055b00ed9dadce53",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "submission_id": "3398d8a7-236e-439a-a071-0506e8e91035",
+  "submission_status": "pending"
 }

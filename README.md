@@ -76,7 +76,7 @@ python3 tools/native_e2e.py
 docker build -t thingspanel-hikvision-isecure:candidate .
 ```
 
-首版镜像在构建成功、非 root/只读容器验证、目标架构及摘要确定，并完成模拟与真实平台读回后发布。正式签名 Agent 目录暂未纳入；当前 Agent 配置拒绝持久卷，需维护方扩展受控持久化配置后才能一键安装。现阶段容器部署需显式挂载 /data 并登记服务。`plugin-catalog-entry.example.json` 的 `image_id=null` 是明确的未就绪标记，不能签名分发。独立测试不得覆盖共享目录、密钥或生产平台。
+首版镜像在构建成功、非 root/只读容器验证、目标架构及摘要确定，并完成模拟与真实平台读回后发布。正式签名 Agent 目录暂未纳入；本次核对的本地 v1.4.10 Agent 配置拒绝持久卷，需维护方扩展受控持久化配置后才能一键安装。现阶段容器部署需显式挂载 /data 并登记服务。`plugin-catalog-entry.example.json` 的 `image_id=null` 是明确的未就绪标记，不能签名分发。独立测试不得覆盖共享目录、密钥或生产平台。
 
 详见 [官方接口证据](docs/api-evidence.md)、[验收状态](docs/acceptance.md)、[发布前检查](docs/release-gates.md) 和 [来源与依赖许可](THIRD_PARTY_NOTICES.md)。自有实现采用 MIT，依赖许可保留。首版发布依据用户确认的模拟验证范围；真实上游与正式签名安装单独补验，不冒充已通过。
 
@@ -87,3 +87,13 @@ docker build -t thingspanel-hikvision-isecure:candidate .
 `online_profile=community-nms-v1` 才启用社区 NMS 实验接口；默认 disabled。参见 [公开实现及不确定性](docs/community-evidence.md)。设备凭据连接 MQTT 后只订阅本设备编号的 `devices/command/<number>/+` 与 `plugin/hikvision-isecure/devices/command/<number>/+`，回执发 `devices/command/response/<request_id>`。保留 SDK HTTP 命令入口。请求方需要使用新请求 ID 重新取得过期预览地址；插件不接管播放器。地址不进入插件普通日志、遥测或事件队列；平台命令回执可按目标平台策略保存查询结果。
 
 低资源验证可设置 `ISCE_POLL_INTERVAL=5s`（默认 30s，最小 5s）。依赖下载不通时，使用 `tools/build_release_image.py` 从干净提交在宿主机交叉编译，再构建无依赖下载的运行镜像；需要一个已可信构建、包含系统 CA 的本地镜像作为 `--ca-from-image` 来源。正式构建记录源码提交、二进制摘要与 CA 来源。
+
+## 发行制品
+
+公开镜像（amd64 / arm64）：
+
+```text
+ghcr.io/thingspanel/thingspanel-device-connector-hikvision-isecure@sha256:7cf148dd96205687fa4248a611ee560f8ca192c34f0105de055b00ed9dadce53
+```
+
+[发行构建与固定摘要容器验证](https://github.com/ThingsPanel/thingspanel-device-connector-hikvision-isecure/actions/runs/52419865697)。匿名镜像清单读取和摘要计算已核对两种架构。源码构建提交为 `1ba973840379279747c3f5c542710d89d58b560e`。资源中心已接收 0.1.0，当前为待审核；不代表真机或签名安装通过。投稿清单与回执见 docs/resource-center-manifest.json 和 docs/resource-center-receipt.json。

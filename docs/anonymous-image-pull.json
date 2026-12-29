@@ -1,0 +1,9 @@
+{
+  "anonymous_pull": true,
+  "manifest_status": 200,
+  "digest": "sha256:7cf148dd96205687fa4248a611ee560f8ca192c34f0105de055b00ed9dadce53",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ]
+}
