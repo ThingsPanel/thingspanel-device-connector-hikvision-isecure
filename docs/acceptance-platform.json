@@ -1,0 +1,27 @@
+{
+  "scope": "actual ThingsPanel API/telemetry with synthetic Artemis, virtual silent video and native plugin; no vendor hardware or signed Agent installation",
+  "checks": [
+    "dedicated ThingsPanel tenant login",
+    "official tenant-scoped runtime identity issuance",
+    "actual ThingsPanel service registry and tenant form",
+    "actual platform-to-plugin camera discovery and signed Artemis request",
+    "actual platform device bind and discovery readback",
+    "real platform MQTT telemetry readback: remote camera online",
+    "real platform MQTT telemetry readback: remote camera offline",
+    "unknown upstream state never guessed offline",
+    "organization hierarchy through real plugin client",
+    "preview URL delivers and decodes silent synthetic H264 HLS video",
+    "expired preview rejected, new on-demand URL reconnects and decodes",
+    "actual platform alarm start/stop metadata readback",
+    "four callback deliveries persist exactly two unique event-state records",
+    "upstream error becomes unreachable and unknown without fabricated status",
+    "actual platform unbind and discovery readback"
+  ],
+  "passed": true,
+  "platform_version": "local v1.4.10 backend image",
+  "agent_install": false,
+  "real_upstream": false,
+  "virtual_video": "H264 HLS generated locally without audio",
+  "fixture_ticket_ttl_seconds": 6,
+  "checks_count": 15
+}

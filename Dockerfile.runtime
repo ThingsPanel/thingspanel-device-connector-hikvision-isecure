@@ -1,0 +1,15 @@
+# Build context is prepared by tools/build_release_image.py from a clean source commit.
+FROM alpine:3.20
+RUN adduser -D -H -u 10001 app && mkdir -p /data && chown app /data
+COPY connector /app
+COPY ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY LICENSE THIRD_PARTY_NOTICES.md /licenses/
+COPY licenses/ /licenses/dependencies/
+ARG SOURCE_REVISION
+LABEL org.opencontainers.image.source="https://github.com/ThingsPanel/thingspanel-device-connector-hikvision-isecure" \
+      org.opencontainers.image.revision=$SOURCE_REVISION \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.version="0.1.0"
+USER 10001:10001
+EXPOSE 9001
+ENTRYPOINT ["/app"]

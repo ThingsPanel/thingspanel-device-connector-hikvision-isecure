@@ -52,6 +52,10 @@ func newServiceClient(cfg map[string]any) (*serviceClient, error) {
 	if err != nil || u.Host == "" || u.Scheme != "https" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
 		return nil, errors.New("base_url must be an HTTPS origin without credentials, path or query")
 	}
+	profile := value(cfg, "online_profile")
+	if profile != "" && profile != "disabled" && profile != "community-nms-v1" {
+		return nil, errors.New("online_profile must be disabled or community-nms-v1")
+	}
 	key, secret := value(cfg, "app_key"), value(cfg, "app_secret")
 	if key == "" || secret == "" || strings.ContainsAny(key+secret, "\r\n") {
 		return nil, errors.New("app_key and app_secret are required and must not contain newlines")
@@ -258,4 +262,47 @@ func (c *serviceClient) subscribe(ctx context.Context, types []int, dest string)
 		}
 	}
 	return nil
+}
+
+// communityOnline is opt-in. Its wire contract is corroborated by public third-party
+// implementations, not a claim of vendor certification or compatibility with every ISC release.
+func (c *serviceClient) communityOnline(ctx context.Context, ids []string) (map[string]string, error) {
+	out := map[string]string{}
+	for _, id := range ids {
+		out[id] = "unknown"
+	}
+	if len(ids) == 0 || len(ids) > 1000 {
+		return out, errors.New("online query needs 1..1000 camera index codes")
+	}
+	var data struct {
+		List []struct {
+			ID     string          `json:"indexCode"`
+			Online json.RawMessage `json:"online"`
+		} `json:"list"`
+	}
+	if err := c.post(ctx, "/artemis/api/nms/v1/online/camera/get", map[string]any{"indexCodes": ids, "pageNo": 1, "pageSize": len(ids)}, &data); err != nil {
+		return out, err
+	}
+	if data.List == nil {
+		return out, errors.New("online response missing list")
+	}
+	seen := map[string]bool{}
+	for _, v := range data.List {
+		if _, requested := out[v.ID]; !requested {
+			continue
+		}
+		if seen[v.ID] {
+			return nil, errors.New("duplicate online resource result")
+		}
+		seen[v.ID] = true
+		switch strings.Trim(string(v.Online), "\"") {
+		case "1":
+			out[v.ID] = "online"
+		case "0":
+			out[v.ID] = "offline"
+		default:
+			out[v.ID] = "unknown"
+		}
+	}
+	return out, nil
 }

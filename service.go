@@ -19,6 +19,7 @@ import (
 )
 
 type handler struct {
+	commandSlots  chan struct{}
 	publishMu     sync.Mutex
 	bindingsReady bool
 	info          sdk.ConnectorInfo
@@ -34,7 +35,7 @@ type handler struct {
 }
 
 func newHandler(info sdk.ConnectorInfo) *handler {
-	return &handler{info: info, bound: map[string]map[string]any{}, tokens: map[string]string{}, clients: map[string]mqtt.Client{}, accesses: map[string]map[string]any{}, subscribed: map[string]string{}, reconcile: make(chan struct{}, 1)}
+	return &handler{commandSlots: make(chan struct{}, 2), info: info, bound: map[string]map[string]any{}, tokens: map[string]string{}, clients: map[string]mqtt.Client{}, accesses: map[string]map[string]any{}, subscribed: map[string]string{}, reconcile: make(chan struct{}, 1)}
 }
 func value(m map[string]any, k string) string { s, _ := m[k].(string); return strings.TrimSpace(s) }
 func marshal(v any) string                    { b, _ := json.Marshal(v); return string(b) }
@@ -65,7 +66,8 @@ func (h *handler) FormConfig(context.Context) (sdk.FormConfig, error) {
 		{"event_receiver_key", "事件接收路径密钥", "启用事件时必填：32 到 64 位随机十六进制串，每个接入点唯一"},
 		{"event_receiver_origin", "事件接收 HTTPS 地址", "上游可达的连接器反向代理地址，不能带路径；应配置来源 IP 白名单"},
 	}
-	order := []string{}
+	props["online_profile"] = map[string]any{"type": "string", "title": "在线查询模式", "enum": []string{"disabled", "community-nms-v1"}, "default": "disabled", "description": "community-nms-v1 为公开资料交叉核对的实验接口，未做厂商现场认证；未知值保持 unknown"}
+	order := []string{"online_profile"}
 	for _, f := range fields {
 		p := map[string]any{"type": "string", "title": f.t, "description": f.d}
 		if f.k == "app_secret" || f.k == "event_receiver_key" {
@@ -114,6 +116,7 @@ func (h *handler) ListDevices(ctx context.Context, r sdk.DeviceListRequest) (sdk
 		return sdk.DeviceListResponse{Total: *data.Total, List: list}, nil
 	}
 	seen := map[string]bool{}
+	bindings, _ := h.snapshot()
 	for _, d := range data.List {
 		if d.ID == "" {
 			return sdk.DeviceListResponse{}, errors.New("camera resource missing cameraIndexCode")
@@ -122,7 +125,16 @@ func (h *handler) ListDevices(ctx context.Context, r sdk.DeviceListRequest) (sdk
 			return sdk.DeviceListResponse{}, errors.New("duplicate cameraIndexCode in upstream page")
 		}
 		seen[d.ID] = true
-		list = append(list, sdk.DiscoveredDevice{DeviceName: d.Name, DeviceNumber: deviceNumber(cfg, d.ID), Description: "iSecure Center 摄像头通道", ProtocolConfig: marshal(map[string]any{"camera_index_code": d.ID, "region_index_code": d.Region, "encoder_index_code": d.Encoder}), AdditionalInfo: marshal(map[string]any{"camera_online_state": "unknown", "online_reason": "authoritative online API not verified; resource status is an unused extension"})})
+		number := deviceNumber(cfg, d.ID)
+		isBound := false
+		for _, binding := range bindings {
+			if scope(binding) == scope(cfg) && value(binding, "camera_index_code") == d.ID && value(binding, "device_number") != "" {
+				number = value(binding, "device_number")
+				isBound = true
+				break
+			}
+		}
+		list = append(list, sdk.DiscoveredDevice{DeviceName: d.Name, DeviceNumber: number, IsBind: isBound, Description: "iSecure Center 摄像头通道", ProtocolConfig: marshal(map[string]any{"camera_index_code": d.ID, "region_index_code": d.Region, "encoder_index_code": d.Encoder}), AdditionalInfo: marshal(map[string]any{"camera_online_state": "unknown", "online_reason": "authoritative online API not verified; resource status is an unused extension"})})
 	}
 	return sdk.DeviceListResponse{Total: *data.Total, List: list}, nil
 }
@@ -249,7 +261,17 @@ func (h *handler) OnCommand(ctx context.Context, r sdk.CommandRequest) (sdk.Comm
 			return sdk.CommandResponse{}, err
 		}
 	case "online_status":
-		data = map[string]any{"camera_online_state": "unknown", "reason": "official authoritative online API evidence and target version missing"}
+		state := "unknown"
+		source := "disabled"
+		if value(cfg, "online_profile") == "community-nms-v1" {
+			states, e := c.communityOnline(ctx, []string{value(cfg, "camera_index_code")})
+			if e != nil {
+				return sdk.CommandResponse{}, e
+			}
+			state = states[value(cfg, "camera_index_code")]
+			source = "experimental-community-nms-v1"
+		}
+		data = map[string]any{"camera_online_state": state, "source": source, "vendor_certified": false}
 	default:
 		return sdk.CommandResponse{}, errors.New("supported methods: preview, query stream_url, organizations, online_status")
 	}
@@ -283,6 +305,8 @@ func (h *handler) publish(id string, cfg map[string]any, payload map[string]any)
 			c.Disconnect(0)
 		}
 		opts := mqtt.NewClientOptions().AddBroker(h.info.MQTTBroker).SetClientID("isc-" + hash(h.info.InstanceID + id)[:24]).SetUsername(token).SetConnectTimeout(5 * time.Second).SetWriteTimeout(5 * time.Second).SetAutoReconnect(false)
+		opts.SetOrderMatters(false)
+		opts.SetOnConnectHandler(func(client mqtt.Client) { h.subscribeCommands(client, id, cfg) })
 		c = mqtt.NewClient(opts)
 		t := c.Connect()
 		if !t.WaitTimeout(6*time.Second) || t.Error() != nil {
@@ -306,6 +330,24 @@ func (h *handler) publish(id string, cfg map[string]any, payload map[string]any)
 	if !t.WaitTimeout(6*time.Second) || t.Error() != nil {
 		return errors.New("MQTT publish not acknowledged")
 	}
+	// Only an explicit, recognized upstream state changes platform device status.
+	if state, ok := payload["camera_online_state"].(string); ok && (state == "online" || state == "offline") {
+		h.mu.RLock()
+		valid := h.tokens[id] == token && sameConfig(h.bound[id], cfg)
+		if !valid {
+			h.mu.RUnlock()
+			return errors.New("binding changed")
+		}
+		status := "0"
+		if state == "online" {
+			status = "1"
+		}
+		st := c.Publish("devices/status/"+id, 1, false, status)
+		h.mu.RUnlock()
+		if !st.WaitTimeout(6*time.Second) || st.Error() != nil {
+			return errors.New("MQTT status not acknowledged")
+		}
+	}
 	return nil
 }
 
@@ -325,13 +367,43 @@ func (h *handler) publishTelemetry(ctx context.Context) {
 		// A single first-page probe reports upstream reachability, never camera online status.
 		_, err = c.cameras(ctx, 1, 1)
 		reachable := err == nil
-		for _, id := range ids {
-			_ = h.publish(id, configs[id], map[string]any{"upstream_reachable": reachable, "camera_online_state": "unknown", "observed_at": time.Now().UTC().Format(time.RFC3339Nano)})
+		states := map[string]string{}
+		source := "disabled"
+		if value(cfg, "online_profile") == "community-nms-v1" {
+			source = "experimental-community-nms-v1"
+			for offset := 0; offset < len(ids); offset += 1000 {
+				end := offset + 1000
+				if end > len(ids) {
+					end = len(ids)
+				}
+				cameraIDs := []string{}
+				for _, id := range ids[offset:end] {
+					cameraIDs = append(cameraIDs, value(configs[id], "camera_index_code"))
+				}
+				result, e := c.communityOnline(ctx, cameraIDs)
+				if e == nil {
+					for k, v := range result {
+						states[k] = v
+					}
+				}
+			}
 		}
+		for _, id := range ids {
+			state := states[value(configs[id], "camera_index_code")]
+			if state == "" {
+				state = "unknown"
+			}
+			_ = h.publish(id, configs[id], map[string]any{"upstream_reachable": reachable, "camera_online_state": state, "camera_online_source": source, "observed_at": time.Now().UTC().Format(time.RFC3339Nano)})
+		}
+
 	}
 }
 func (h *handler) runTelemetry(ctx context.Context) {
-	tick := time.NewTicker(30 * time.Second)
+	interval := 30 * time.Second
+	if d, e := time.ParseDuration(getenv("ISCE_POLL_INTERVAL")); e == nil && d >= 5*time.Second {
+		interval = d
+	}
+	tick := time.NewTicker(interval)
 	defer tick.Stop()
 	defer func() {
 		h.mu.Lock()

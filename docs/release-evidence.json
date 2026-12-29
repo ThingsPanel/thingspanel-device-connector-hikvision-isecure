@@ -1,10 +1,15 @@
 {
   "unit_race": true,
   "native_e2e": true,
-  "container": false,
-  "platform_install": false,
-  "platform_readback": false,
+  "container": true,
+  "platform_readback": true,
+  "experimental_online_tests": true,
+  "virtual_video": true,
+  "licenses": true,
   "real_upstream": false,
+  "platform_install": false,
   "online_api_official": false,
-  "licenses": true
+  "simulation_scope": "Independent synthetic Artemis + real local ThingsPanel + silent synthetic H264 HLS; no vendor hardware",
+  "api_evidence": "docs/api-evidence.md and docs/community-evidence.md",
+  "platform_readback_receipt": "docs/acceptance-platform.json"
 }

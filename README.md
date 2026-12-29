@@ -1,6 +1,6 @@
 # ThingsPanel 海康 iSecure Center 接入
 
-开发候选版 `0.1.0-dev`，插件 ID `hikvision-isecure`。仅面向 iSecure Center 的 Artemis OpenAPI；当前尚未完成真实海康上游、正式 ThingsPanel 安装或摄像头在线状态验收，不能作为已验收产品安装或投稿。
+模拟验证首版 `0.1.0`，插件 ID `hikvision-isecure`。仅面向 iSecure Center 的 Artemis OpenAPI；已完成独立模拟服务、真实本地 ThingsPanel 绑定/遥测读回和虚拟视频播放验证；尚未完成真实海康上游与正式签名 Agent 安装。首版按模拟验证范围发布，现场适用性需另行验收。
 
 本项目发现摄像头通道、查询组织、按需取得上游预览地址、订阅指定告警并将精简告警指标上报 ThingsPanel。视频直接由上游提供，不转流、不转码、不保存视频，也不接萤石或单机设备 SDK。
 
@@ -11,7 +11,7 @@
 | 组织查询 | 保留组织 ID、名称、父节点和路径，分页查询 | iSecure 官方组织列表 v1，不将组织当作摄像头区域 |
 | 摄像头通道发现 | 使用 cameraIndexCode 标识，带区域和编码设备 ID | 官方监控点分页 v1；区域 ID 只保留原值，不猜测组织关系 |
 | 绑定生命周期 | 启动、平台通知、周期对账；更新凭据、解绑清理 | SDK v1.1.0 托管身份；异常或缺失快照不清空有效绑定 |
-| 在线状态 | 明确返回 unknown | 缺少可核实的权威在线接口；资源列表 status 不用于在线判断 |
+| 在线状态 | 默认 unknown；显式实验配置可查 online/offline/unknown | community-nms-v1 依据公开实现与独立资料交叉核对，仅完成模拟验证；资源列表 status 不用于在线判断 |
 | API 可达性 | 每 30 秒上报 upstream_reachable 和 observed_at | 不代表摄像头在线、流可播放或视频质量 |
 | 按需预览 | 每次调用 v2 取新地址，不抓取媒体、不缓存、不写入遥测或队列 | 官方要求 iSecure V1.4+、mgc 服务和接口授权；返回地址的官方有效期为 5 分钟，网络与播放工具还须现场验证 |
 | 告警 | 显式事件码白名单，独立接收路径，持久队列后返回 200 | 仅处理 srcType=camera 且匹配当前绑定的事件；实际视频告警码和样本待现场确认 |
@@ -50,7 +50,7 @@ SERVICE_SYNC_INTERVAL=60s
 
 预览支持 `rtsp`、`rtmp`、`hls`、`ws`，流类型 0/1/2。`query` 且 `params="stream_url"` 是相同按需查询的兼容入口。SDK 响应使用 `ok` 与 JSON 字符串 `message`；地址只返回当前请求方，平台播放器对接尚未验证。组织查询命令为 `organizations`，参数 `page` 和 `page_size`；在线查询 `online_status` 明确返回未知及原因。其他控制命令不开放。
 
-设备 MQTT topic 为 `devices/telemetry`，QoS 1。可达性字段为 `upstream_reachable`、`camera_online_state="unknown"`、`observed_at`。告警字段为 `alarm_event_id`、`alarm_event_type`、`alarm_status`、`alarm_happen_time`、`observed_at`。当前是精简遥测映射，不宣称已接入 ThingsPanel 原生设备事件历史、告警规则或场景联动；这些须另做正式平台契约验收。
+设备 MQTT topic 为 `devices/telemetry`，QoS 1。可达性字段为 `upstream_reachable`、`camera_online_state="unknown"`、`observed_at`。告警字段为 `alarm_event_id`、`alarm_event_type`、`alarm_status`、`alarm_happen_time`、`observed_at`。当前是精简遥测映射，不宣称已接入 ThingsPanel 原生设备事件历史、告警规则或场景联动。显式实验在线模式会上报 camera_online_source；不认识的状态或接口错误保持 unknown。平台连接在线状态仍须遵循目标 broker 的身份和状态策略。
 
 ## 告警可靠性
 
@@ -76,8 +76,14 @@ python3 tools/native_e2e.py
 docker build -t thingspanel-hikvision-isecure:candidate .
 ```
 
-镜像只有在构建成功、非 root/只读容器验证、目标架构和镜像摘要确定、正式 Agent 安装与平台读回完成后才可发布。`plugin-catalog-entry.example.json` 的 `image_id=null` 是明确的未就绪标记，不能签名分发。独立测试不得覆盖共享目录、密钥或生产平台。
+首版镜像在构建成功、非 root/只读容器验证、目标架构及摘要确定，并完成模拟与真实平台读回后发布。正式签名 Agent 目录暂未纳入；当前 Agent 配置拒绝持久卷，需维护方扩展受控持久化配置后才能一键安装。现阶段容器部署需显式挂载 /data 并登记服务。`plugin-catalog-entry.example.json` 的 `image_id=null` 是明确的未就绪标记，不能签名分发。独立测试不得覆盖共享目录、密钥或生产平台。
 
-详见 [官方接口证据](docs/api-evidence.md)、[验收状态](docs/acceptance.md)、[发布前检查](docs/release-gates.md) 和 [来源与依赖许可](THIRD_PARTY_NOTICES.md)。自有实现采用 MIT；当前候选仓库保持私有，完成全部发布关口后再公开。
+详见 [官方接口证据](docs/api-evidence.md)、[验收状态](docs/acceptance.md)、[发布前检查](docs/release-gates.md) 和 [来源与依赖许可](THIRD_PARTY_NOTICES.md)。自有实现采用 MIT，依赖许可保留。首版发布依据用户确认的模拟验证范围；真实上游与正式签名安装单独补验，不冒充已通过。
 
 容器环境恢复后可运行 `python3 tools/container_smoke.py`，它使用独立容器名和状态卷，验证非 root、只读根文件系统、健康和卷重启保留；只清理本次创建的资源。`python3 tools/release_check.py` 查看当前发布缺项，不会调用资源中心。当前预期退出码为 1，表示维持候选状态。
+
+## 实验在线与命令主题
+
+`online_profile=community-nms-v1` 才启用社区 NMS 实验接口；默认 disabled。参见 [公开实现及不确定性](docs/community-evidence.md)。设备凭据连接 MQTT 后只订阅本设备编号的 `devices/command/<number>/+` 与 `plugin/hikvision-isecure/devices/command/<number>/+`，回执发 `devices/command/response/<request_id>`。保留 SDK HTTP 命令入口。请求方需要使用新请求 ID 重新取得过期预览地址；插件不接管播放器。地址不进入插件普通日志、遥测或事件队列；平台命令回执可按目标平台策略保存查询结果。
+
+低资源验证可设置 `ISCE_POLL_INTERVAL=5s`（默认 30s，最小 5s）。依赖下载不通时，使用 `tools/build_release_image.py` 从干净提交在宿主机交叉编译，再构建无依赖下载的运行镜像；需要一个已可信构建、包含系统 CA 的本地镜像作为 `--ca-from-image` 来源。正式构建记录源码提交、二进制摘要与 CA 来源。

@@ -1,13 +1,13 @@
-# Development candidate. This is not an Agent-signed installable release.
+# Simulation-validated release. Signed Agent catalog installation remains separate.
 apiVersion: device-connector/v1alpha1
 kind: DeviceConnectorManifest
 metadata:
   name: hikvision-isecure
   displayName: "海康 iSecure Center"
   connectorKey: hikvision-isecure
-  version: "0.1.0-dev"
+  version: "0.1.0"
 spec:
-  image: thingspanel-hikvision-isecure:candidate
+  image: ghcr.io/thingspanel/thingspanel-device-connector-hikvision-isecure:0.1.0
   httpPort: 9001
   healthCheckPath: /health
   mqttTopicPrefix: "plugin/hikvision-isecure/"
@@ -15,7 +15,7 @@ spec:
   httpCallbacksEnabled: true
   additionalInfo:
     integration_kind: service_access
-    release_stage: candidate
+    release_stage: simulation-validated
   envVars:
     ISCE_STATE_DIR: "/data"
     SERVICE_SYNC_INTERVAL: "60s"

@@ -20,3 +20,5 @@ SDK v1.1.0 原归档未附许可证文件；官方在提交 `b9d144ebf337200717d
 - [Accurio/Hikvision-OpenAPI-Signer](https://github.com/Accurio/Hikvision-OpenAPI-Signer/tree/14be9d553dce9f8661a421c6e8acebc4f23f324f)：Apache-2.0，存在 Artemis 签名器的同类开源实现。
 
 以上仅作为同类开源与许可判断依据，没有复制或引入其实现。API 字段和请求依据海康公开官方文档独立实现。Kit 没有可确认的仓库许可证，本项目保留 SDK 版本及对外契约，最终业务源文件均独立编写，没有再分发 Kit 模板源文件。旧 ThingsPanel iSecureCenter 企业插件不在本项目授权或复用范围内。
+
+其他公开参考与具体边界见 [community-evidence.md](docs/community-evidence.md)。没有引入参考项目代码，亦没有把未明确许可的 SDK 转写项目打包。

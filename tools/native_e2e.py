@@ -21,7 +21,7 @@ def wait_until(fn,timeout=12):
         time.sleep(.15)
     raise AssertionError('fixture readiness timeout')
 def main():
-    for cmd in ['go','openssl','mosquitto','mosquitto_sub']:
+    for cmd in ['go','openssl','mosquitto','mosquitto_sub','mosquitto_pub']:
         if not shutil.which(cmd):raise SystemExit(f'Required executable: {cmd}')
     processes=[];files=[];report={'scope':'native fixture + SDK + local MQTT, no real ThingsPanel installation or Hikvision upstream','checks':[]}
     def record(name):report['checks'].append(name);print('PASS',name,flush=True)
@@ -56,7 +56,7 @@ def main():
             def broker_ready():
                 with socket.create_connection(('127.0.0.1',mqtt_port),timeout=1):return True
             wait_until(broker_ready)
-            spawn('subscriber',['mosquitto_sub','-h','127.0.0.1','-p',str(mqtt_port),'-t','devices/telemetry','-q','1','-v'])
+            spawn('subscriber',['mosquitto_sub','-h','127.0.0.1','-p',str(mqtt_port),'-t','devices/#','-q','1','-v'])
             env={'CONNECTOR_SERVICE_IDENTIFIER':'hikvision-isecure','CONNECTOR_INSTANCE_ID':'native-fixture-isecure','CONNECTOR_LISTEN_ADDR':f'127.0.0.1:{plugin_port}','THINGSPANEL_BACKEND_URL':f'http://127.0.0.1:{platform_port}','TP_PLUGIN_RUNTIME_TOKEN':'managed-fixture','TP_MQTT_BROKER':f'tcp://127.0.0.1:{mqtt_port}','ISCE_CA_FILE':str(cert),'ISCE_STATE_DIR':str(d/'state'),'SERVICE_SYNC_INTERVAL':'5s'}
             connector=spawn('connector',[str(d/'connector')],env);base=f'http://127.0.0.1:{plugin_port}'
             wait_until(lambda:request(base,'/health')[0]==200);record('SDK process health and managed binding startup')
@@ -78,6 +78,9 @@ def main():
                 return out
             wait_until(lambda:len([m for m in messages() if m.get('alarm_event_id')=='fixture-event'])==2)
             assert [m['alarm_status'] for m in messages() if m.get('alarm_event_id')=='fixture-event']==[1,2];record('real MQTT alarm delivery and duplicate/start-stop handling')
+            subprocess.run(['mosquitto_pub','-h','127.0.0.1','-p',str(mqtt_port),'-t','devices/command/'+discovery['data']['list'][0]['device_number']+'/bridge-1','-q','1','-m',json.dumps({'method':'organizations','params':{'page':1,'page_size':10}})],check=True)
+            ack=wait_until(lambda:next((m for m in messages() if m.get('result')==0 and m.get('method')=='organizations'),None))
+            assert json.loads(ack['message'])['list'][0]['parentOrgIndexCode']=='root';record('device-scoped MQTT command and correlated response')
             wait_until(lambda:any(m.get('upstream_reachable') is True and m.get('camera_online_state')=='unknown' for m in messages()),timeout=38);record('real MQTT reachability telemetry stays distinct from camera online status')
             connector.terminate();connector.wait(timeout=8)
             connector=spawn('connector-restart',[str(d/'connector')],env);wait_until(lambda:request(base,'/health')[0]==200);wait_until(lambda:request(base,path,event(1))[0]==200)

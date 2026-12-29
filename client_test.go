@@ -204,3 +204,50 @@ func TestSubscriptionReadbackMustConfirmExactDestinationAndEventTypes(t *testing
 		t.Fatal("wrong callback readback accepted")
 	}
 }
+
+func TestCommunityOnlineExplicitStatesMissingAndUnknown(t *testing.T) {
+	_, cfg := upstream(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/artemis/api/nms/v1/online/camera/get" {
+			t.Fatal("wrong online path")
+		}
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if body["pageNo"] != float64(1) || len(body["indexCodes"].([]any)) != 4 {
+			t.Error("wrong online request")
+		}
+		envelope(w, map[string]any{"list": []any{map[string]any{"indexCode": "A", "online": "1"}, map[string]any{"indexCode": "B", "online": 0}, map[string]any{"indexCode": "C", "online": 2}, map[string]any{"indexCode": "outside", "online": 1}}})
+	})
+	c, _ := newServiceClient(cfg)
+	states, err := c.communityOnline(context.Background(), []string{"A", "B", "C", "missing"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if states["A"] != "online" || states["B"] != "offline" || states["C"] != "unknown" || states["missing"] != "unknown" {
+		t.Fatalf("bad online map %v", states)
+	}
+}
+func TestCommunityOnlineFailureDoesNotGuessOffline(t *testing.T) {
+	_, cfg := upstream(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(403) })
+	c, _ := newServiceClient(cfg)
+	states, err := c.communityOnline(context.Background(), []string{"A"})
+	if err == nil || states["A"] != "unknown" {
+		t.Fatal("unauthorized response became offline")
+	}
+}
+
+func TestDiscoveryUsesNativePlatformAllocatedBindingNumber(t *testing.T) {
+	_, cfg := upstream(t, func(w http.ResponseWriter, r *http.Request) {
+		envelope(w, map[string]any{"total": 1, "list": []any{map[string]any{"cameraIndexCode": "camera-A", "cameraName": "A"}}})
+	})
+	h := newHandler(sdk.ConnectorInfo{})
+	bound := clone(cfg)
+	bound["device_number"] = "svc-native-allocated-id"
+	_ = h.OnDeviceAdd(context.Background(), sdk.DeviceAddRequest{DeviceID: "native-device", DeviceConfig: bound, AccessToken: "fixture"})
+	out, err := h.ListDevices(context.Background(), sdk.DeviceListRequest{Voucher: marshal(cfg), Page: 1, PageSize: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !out.List[0].IsBind || out.List[0].DeviceNumber != "svc-native-allocated-id" {
+		t.Fatal("native binding number was not reflected in discovery")
+	}
+}

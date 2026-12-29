@@ -88,6 +88,9 @@ func desiredSnapshot(raw json.RawMessage) ([]map[string]any, map[string]desiredB
 				}
 				merged[k] = v
 			}
+			if number := value(device, "device_number"); number != "" {
+				merged["device_number"] = number
+			}
 			if value(merged, "camera_index_code") == "" {
 				return nil, nil, errors.New("binding missing camera_index_code")
 			}

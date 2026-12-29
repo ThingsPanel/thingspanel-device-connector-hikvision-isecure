@@ -7,6 +7,7 @@
     "organization hierarchy query",
     "on-demand preview response without fetching media",
     "real MQTT alarm delivery and duplicate/start-stop handling",
+    "device-scoped MQTT command and correlated response",
     "real MQTT reachability telemetry stays distinct from camera online status",
     "restart recovery and persisted duplicate suppression",
     "notification-driven unbind and no stale MQTT alarm delivery"
